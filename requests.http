@@ -1,0 +1,17 @@
+### Get all employees
+GET http://localhost:8080/api/employees
+
+### Get one employee
+GET http://localhost:8080/api/employees/1
+
+### Create employee with missing department
+POST http://localhost:8080/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Kamal",
+  "lastName": "R",
+  "email": "kamal@test.com",
+  "salary": 80000,
+  "departmentId": 99
+}
