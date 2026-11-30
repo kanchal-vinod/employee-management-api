@@ -1,11 +1,23 @@
-### Get all employees
-GET http://localhost:8080/api/employees
+### Get all employees (default page: 0, size 20)
+GET http://localhost:8080/api/v1/employees
+
+### Paged employees
+GET http://localhost:8080/api/v1/employees?page=0&size=2&sort=lastName
+
+### Second page
+GET http://localhost:8080/api/v1/employees?page=1&size=2&sort=lastName
+
+### Size above limit (capped at 100)
+GET http://localhost:8080/api/v1/employees?size=1000
 
 ### Get one employee
-GET http://localhost:8080/api/employees/1
+GET http://localhost:8080/api/v1/employees/1
 
-### Create employee with missing department
-POST http://localhost:8080/api/employees
+### Get employee that does not exist (404)
+GET http://localhost:8080/api/v1/employees/999
+
+### Create employee
+POST http://localhost:8080/api/v1/employees
 Content-Type: application/json
 
 {
@@ -13,5 +25,56 @@ Content-Type: application/json
   "lastName": "R",
   "email": "kamal@test.com",
   "salary": 80000,
+  "departmentId": 1
+}
+
+### Create employee with missing department (404)
+POST http://localhost:8080/api/v1/employees
+Content-Type: application/json
+
+{
+  "firstName": "Sunil",
+  "lastName": "D",
+  "email": "sunil@test.com",
+  "salary": 70000,
   "departmentId": 99
 }
+
+### Create employee with negative salary (400)
+POST http://localhost:8080/api/v1/employees
+Content-Type: application/json
+
+{
+  "firstName": "Ruwan",
+  "lastName": "K",
+  "email": "ruwan@test.com",
+  "salary": -100,
+  "departmentId": 1
+}
+
+### Create employee with duplicate email (400)
+POST http://localhost:8080/api/v1/employees
+Content-Type: application/json
+
+{
+  "firstName": "Copy",
+  "lastName": "User",
+  "email": "vinod@test.com",
+  "salary": 50000,
+  "departmentId": 1
+}
+
+### Update employee
+PUT http://localhost:8080/api/v1/employees/1
+Content-Type: application/json
+
+{
+  "firstName": "Vinod",
+  "lastName": "Wijesooriya",
+  "email": "vinod@test.com",
+  "salary": 160000,
+  "departmentId": 1
+}
+
+### Delete employee
+DELETE http://localhost:8080/api/v1/employees/3

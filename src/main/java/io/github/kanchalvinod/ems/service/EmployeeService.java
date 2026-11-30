@@ -2,12 +2,15 @@ package io.github.kanchalvinod.ems.service;
 
 import io.github.kanchalvinod.ems.dto.EmployeeRequest;
 import io.github.kanchalvinod.ems.dto.EmployeeResponse;
+import io.github.kanchalvinod.ems.dto.PageResponse;
 import io.github.kanchalvinod.ems.entity.Department;
 import io.github.kanchalvinod.ems.entity.Employee;
 import io.github.kanchalvinod.ems.exception.ResourceNotFoundException;
 import io.github.kanchalvinod.ems.repository.DepartmentRepository;
 import io.github.kanchalvinod.ems.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +24,9 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
 
-    public List<EmployeeResponse> findAll() {
-        return employeeRepository.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public PageResponse<EmployeeResponse> findAll(Pageable pageable) {
+        return PageResponse.from(
+                employeeRepository.findAll(pageable).map(this::toResponse));
     }
 
     public EmployeeResponse findById(Long id) {

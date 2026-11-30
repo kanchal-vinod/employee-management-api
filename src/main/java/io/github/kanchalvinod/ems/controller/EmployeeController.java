@@ -3,25 +3,29 @@ package io.github.kanchalvinod.ems.controller;
 import io.github.kanchalvinod.ems.dto.ApiResponse;
 import io.github.kanchalvinod.ems.dto.EmployeeRequest;
 import io.github.kanchalvinod.ems.dto.EmployeeResponse;
+import io.github.kanchalvinod.ems.dto.PageResponse;
 import io.github.kanchalvinod.ems.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
-@RequestMapping("/api/employees")
+@RequestMapping("/api/v1/employees")
 @RequiredArgsConstructor
 public class EmployeeController {
 
     private final EmployeeService employeeService;
 
     @GetMapping
-    public ApiResponse<List<EmployeeResponse>> findAll() {
-        return ApiResponse.ok(employeeService.findAll(), "Employees fetched");
-    }
+    public ApiResponse<PageResponse<EmployeeResponse>> findAll(
+        @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+    return ApiResponse.ok(employeeService.findAll(pageable), "Employees fetched");
+}
 
     @GetMapping("/{id}")
     public ApiResponse<EmployeeResponse> findById(@PathVariable Long id) {
