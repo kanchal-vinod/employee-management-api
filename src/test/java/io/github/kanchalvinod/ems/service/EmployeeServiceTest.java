@@ -281,4 +281,30 @@ class EmployeeServiceTest {
 
         assertThat(existing.getEmail()).isEqualTo("vinod@test.com"); // not overwritten
     }
+
+    @Test
+    void delete_removesEmployee_whenItExists() {
+        // Arrange
+        Employee existing = employee(5L, "Vinod", null);
+        when(employeeRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        // Act
+        employeeService.delete(5L);
+
+        // Assert: the exact employee we loaded was passed to delete
+        verify(employeeRepository).delete(existing);
+    }
+
+    @Test
+    void delete_throwsNotFoundAndDeletesNothing_whenEmployeeDoesNotExist() {
+        // Arrange
+        when(employeeRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> employeeService.delete(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee 99 not found");
+
+        verify(employeeRepository, never()).delete(any());
+    }
 }
