@@ -211,4 +211,74 @@ class EmployeeServiceTest {
         e.setDepartment(department);
         return e;
     }
+
+    @Test
+    void update_changesExistingEmployee_whenRequestIsValid() {
+        // Arrange
+        Department finance = new Department();
+        finance.setId(2L);
+        finance.setName("Finance");
+
+        Employee existing = employee(5L, "Vinod", null); // id 5, no department yet
+        EmployeeRequest request = new EmployeeRequest(
+                "Vinod", "Wijesooriya", "vinod.new@test.com", new BigDecimal("160000"), 2L);
+
+        when(employeeRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(departmentRepository.findById(2L)).thenReturn(Optional.of(finance));
+
+        // Act
+        EmployeeResponse result = employeeService.update(5L, request);
+
+        // Assert: the SAME entity (id 5) was changed in place
+        assertThat(existing.getId()).isEqualTo(5L);
+        assertThat(existing.getLastName()).isEqualTo("Wijesooriya");
+        assertThat(existing.getEmail()).isEqualTo("vinod.new@test.com");
+        assertThat(existing.getSalary()).isEqualByComparingTo("160000");
+        assertThat(existing.getDepartment()).isSameAs(finance);
+
+        // Assert: the response reflects the change
+        assertThat(result.id()).isEqualTo(5L);
+        assertThat(result.departmentName()).isEqualTo("Finance");
+    }
+
+    @Test
+    void update_throwsNotFound_whenEmployeeDoesNotExist() {
+        EmployeeRequest request = new EmployeeRequest(
+                "X", "Y", "x@test.com", new BigDecimal("1000"), 1L);
+        when(employeeRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> employeeService.update(99L, request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee 99 not found");
+    }
+
+    @Test
+    void update_throwsNotFound_whenDepartmentDoesNotExist() {
+        Employee existing = employee(5L, "Vinod", null);
+        EmployeeRequest request = new EmployeeRequest(
+                "Vinod", "W", "vinod@test.com", new BigDecimal("150000"), 99L);
+
+        when(employeeRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> employeeService.update(5L, request))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Department 99 not found");
+    }
+
+    @Test
+    void update_throwsAndLeavesEmployeeUnchanged_whenEmailBelongsToAnotherEmployee() {
+        Employee existing = employee(5L, "Vinod", null); // email: vinod@test.com
+        EmployeeRequest request = new EmployeeRequest(
+                "Vinod", "W", "amal@test.com", new BigDecimal("150000"), null);
+
+        when(employeeRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(employeeRepository.existsByEmailAndIdNot("amal@test.com", 5L)).thenReturn(true);
+
+        assertThatThrownBy(() -> employeeService.update(5L, request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Email already exists");
+
+        assertThat(existing.getEmail()).isEqualTo("vinod@test.com"); // not overwritten
+    }
 }

@@ -1,13 +1,13 @@
 # Employee Management API: Learning Plan & Refactor Notes
  
 > Living document. When the plan changes in chat, replace this whole file with the latest version.
-> Last updated: 2026-12-01 (afternoon)
+> Last updated: 2026-12-01 (update tests done)
  
 ---
  
 ## 1. Where we are now
  
-**Current step:** Lesson plan step 1, unit tests. Next: `update` tests (after `findAll` passes).
+**Current step:** Lesson plan step 1, unit tests. Next: `delete` tests (last service tests).
  
 ### Done so far
 - [x] Spring Boot project (Java 21, Maven) in VS Code
@@ -28,6 +28,8 @@
 - [x] Git: pushed to GitHub, one commit per step
 - [x] Unit tests: `findById` not found, `findById` found, `create` duplicate email, `create` missing department, `create` happy path (ArgumentCaptor)
 - [x] Unit tests: `findAll` paged + totals, `findAll` empty page (uses `PageRequest`, `PageImpl`, test helper method)
+- [x] Unit tests: `update` happy path, employee not found, department not found, duplicate email (11 tests total)
+- [x] **TDD bug fix:** `update` had no duplicate-email rule. Test went red → added `existsByEmailAndIdNot(email, id)` to `EmployeeRepository` + check at top of `update` → green
 ---
  
 ## 2. Lesson plan (in order)
@@ -36,11 +38,13 @@
    - [x] `create`: happy path (+ ArgumentCaptor, hands-on: break `applyRequest`, watch captor catch it)
    - [x] `create`: missing department → `ResourceNotFoundException`, `save` never called
    - [x] `findAll`: page mapping, totals, empty page
-   - [ ] `update`: happy path, employee not found, department not found
+   - [x] `update`: happy path, employee not found, department not found, duplicate email (TDD)
    - [ ] `delete`: happy path, not found
    - [ ] Learn `@BeforeEach` and `@ParameterizedTest` by using them
 2. **Controller tests**: `@WebMvcTest` + MockMvc (status codes, `@Valid` → 400, JSON shape, paging params, size cap)
 3. **Integration tests**: Testcontainers + real Postgres (UNIQUE email, sorting, N+1 fix holds)
+   - Rollback proof: `update` with missing department must leave the DB row unchanged (`@Transactional` rollback can't be proven in a unit test)
+   - Derived query check: `existsByEmailAndIdNot` really excludes the employee's own row
 4. **Code quality**: JaCoCo coverage report → SonarQube scan + quality gate
 5. **Department endpoints**: finish CRUD for departments
 6. **Enterprise refactor**: work through section 3 below, one problem at a time
@@ -86,6 +90,11 @@ Teaching rule: **show the problem in the simple version first, then fix it.**
 4. **Side effects**: what must be saved, or *not* saved?
 Flow: user story → acceptance criteria (BA) → **you add technical cases** → test names → write tests → **break the code to see them fail** → green.
  
+Which check to use:
+- Method **returns** data (get) → assert the response
+- Method passes a **new object to a mock** (create → `save`) → `ArgumentCaptor`
+- Method **changes a loaded entity** without `save` (update, dirty checking) → keep a reference to the entity and assert it directly
+- Any **failure** → it throws + nothing saved / entity unchanged
 Test name pattern: `method_result_whenCondition`
 Test shape: **Arrange → Act → Assert**
  

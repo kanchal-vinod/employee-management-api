@@ -46,6 +46,9 @@ public class EmployeeService {
     @Transactional
     public EmployeeResponse update(Long id, EmployeeRequest request) {
         Employee employee = getEmployee(id);
+        if (employeeRepository.existsByEmailAndIdNot(request.email(), id)) {
+            throw new IllegalArgumentException("Email already exists");
+        }
         applyRequest(employee, request);
         return toResponse(employee);
     }
