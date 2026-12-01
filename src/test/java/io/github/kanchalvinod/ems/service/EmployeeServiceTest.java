@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -103,5 +104,47 @@ class EmployeeServiceTest {
 
         // Assert 2: nothing reached the database
         verify(employeeRepository, never()).save(any());
+    }
+
+    @Test
+    void create_savesEmployeeWithRequestData_whenRequestIsValid() {
+        // Arrange: the input
+        EmployeeRequest request = new EmployeeRequest(
+                "Kamal", "R", "kamal@test.com", new BigDecimal("80000"), 1L);
+
+        Department department = new Department();
+        department.setId(1L);
+        department.setName("Engineering");
+
+        // Arrange: what the fake "database" returns after saving
+        Employee savedEmployee = new Employee();
+        savedEmployee.setId(10L);
+        savedEmployee.setFirstName("Kamal");
+        savedEmployee.setLastName("R");
+        savedEmployee.setEmail("kamal@test.com");
+        savedEmployee.setSalary(new BigDecimal("80000"));
+        savedEmployee.setDepartment(department);
+
+        when(employeeRepository.existsByEmail("kamal@test.com")).thenReturn(false);
+        when(departmentRepository.findById(1L)).thenReturn(Optional.of(department));
+        when(employeeRepository.save(any(Employee.class))).thenReturn(savedEmployee);
+
+        // Act
+        EmployeeResponse result = employeeService.create(request);
+
+        // Assert 1: what came BACK (the response)
+        assertThat(result.id()).isEqualTo(10L);
+        assertThat(result.departmentName()).isEqualTo("Engineering");
+
+        // Assert 2: what was SENT to save (the captor = grabbing the order slip)
+        ArgumentCaptor<Employee> captor = ArgumentCaptor.forClass(Employee.class);
+        verify(employeeRepository).save(captor.capture());
+        Employee sentToSave = captor.getValue();
+
+        assertThat(sentToSave.getFirstName()).isEqualTo("Kamal");
+        assertThat(sentToSave.getLastName()).isEqualTo("R");
+        assertThat(sentToSave.getEmail()).isEqualTo("kamal@test.com");
+        assertThat(sentToSave.getSalary()).isEqualByComparingTo("80000");
+        assertThat(sentToSave.getDepartment()).isSameAs(department);
     }
 }
