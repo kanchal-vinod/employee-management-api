@@ -2,6 +2,7 @@ package io.github.kanchalvinod.ems.service;
 
 import io.github.kanchalvinod.ems.dto.EmployeeRequest;
 import io.github.kanchalvinod.ems.dto.EmployeeResponse;
+import io.github.kanchalvinod.ems.dto.PageResponse;
 import io.github.kanchalvinod.ems.entity.Department;
 import io.github.kanchalvinod.ems.entity.Employee;
 import io.github.kanchalvinod.ems.exception.ResourceNotFoundException;
@@ -19,8 +20,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,5 +152,63 @@ class EmployeeServiceTest {
         assertThat(sentToSave.getEmail()).isEqualTo("kamal@test.com");
         assertThat(sentToSave.getSalary()).isEqualByComparingTo("80000");
         assertThat(sentToSave.getDepartment()).isSameAs(department);
+    }
+
+    @Test
+    void findAll_returnsMappedPageWithTotals_whenEmployeesExist() {
+        // Arrange
+        Department engineering = new Department();
+        engineering.setId(1L);
+        engineering.setName("Engineering");
+
+        Pageable pageable = PageRequest.of(0, 2); // page 0, 2 per page
+        List<Employee> rows = List.of(
+                employee(1L, "Vinod", engineering),
+                employee(2L, "Amal", engineering));
+        Page<Employee> page = new PageImpl<>(rows, pageable, 25); // 2 rows shown, 25 in total
+
+        when(employeeRepository.findAll(pageable)).thenReturn(page);
+
+        // Act
+        PageResponse<EmployeeResponse> result = employeeService.findAll(pageable);
+
+        // Assert: the rows were mapped
+        assertThat(result.content()).hasSize(2);
+        assertThat(result.content().get(0).firstName()).isEqualTo("Vinod");
+        assertThat(result.content().get(0).departmentName()).isEqualTo("Engineering");
+
+        // Assert: the page info is correct
+        assertThat(result.page()).isEqualTo(0);
+        assertThat(result.size()).isEqualTo(2);
+        assertThat(result.totalElements()).isEqualTo(25);
+        assertThat(result.totalPages()).isEqualTo(13); // 25 / 2, rounded up
+    }
+
+    @Test
+    void findAll_returnsEmptyPage_whenNoEmployees() {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 20);
+        when(employeeRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // Act
+        PageResponse<EmployeeResponse> result = employeeService.findAll(pageable);
+
+        // Assert: a normal, empty response, not null and not an error
+        assertThat(result.content()).isNotNull().isEmpty();
+        assertThat(result.totalElements()).isZero();
+        assertThat(result.totalPages()).isZero();
+    }
+
+    // Helper: builds a test employee in one line
+    private Employee employee(Long id, String firstName, Department department) {
+        Employee e = new Employee();
+        e.setId(id);
+        e.setFirstName(firstName);
+        e.setLastName("Test");
+        e.setEmail(firstName.toLowerCase() + "@test.com");
+        e.setSalary(new BigDecimal("100000"));
+        e.setDepartment(department);
+        return e;
     }
 }
