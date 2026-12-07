@@ -20,6 +20,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import io.github.kanchalvinod.ems.config.SecurityConfig;
 import io.github.kanchalvinod.ems.service.EmployeeService;
 
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import org.springframework.http.MediaType;
+
+import io.github.kanchalvinod.ems.dto.EmployeeResponse;
+
 @WebMvcTest(EmployeeController.class)
 @Import(SecurityConfig.class)
 @TestPropertySource(properties = "app.jwt.secret=dGVzdC1zZWNyZXQta2V5LW11c3QtYmUtMzItYnl0ZXMhIQ==")
@@ -44,5 +54,33 @@ class EmployeeSecurityTest {
                 .andExpect(status().isForbidden());
 
         verify(employeeService, never()).delete(any());
+    }
+
+    @Test
+    void createEmployee_returns201_whenHrAdmin() throws Exception {
+        // Arrange: what the fake service returns
+        EmployeeResponse saved = new EmployeeResponse(
+                10L, "Nimal", "Perera", "nimal@test.com",
+                new BigDecimal("150000.00"), "Engineering", LocalDateTime.now());
+        when(employeeService.create(any())).thenReturn(saved);
+
+        String body = """
+                {
+                  "firstName": "Nimal",
+                  "lastName": "Perera",
+                  "email": "nimal@test.com",
+                  "salary": 150000.00,
+                  "departmentId": 1
+                }
+                """;
+
+        // Act + Assert
+        mockMvc.perform(post("/api/v1/employees")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_HR_ADMIN")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isCreated());
+
+        verify(employeeService).create(any());
     }
 }
