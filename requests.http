@@ -78,3 +78,49 @@ Content-Type: application/json
 
 ### Delete employee
 DELETE http://localhost:8080/api/v1/employees/3
+
+
+
+
+####Login endponts
+
+### Login as HR admin (success)
+# @name login
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "hr.admin",
+  "password": "Admin@123"
+}
+
+### Use the token from login
+GET http://localhost:8080/api/v1/employees
+Authorization: Bearer {{login.response.body.data.accessToken}}
+
+### Wrong password → 401
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "hr.admin",
+  "password": "wrong"
+}
+
+### Unknown user → 401, same message
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "nobody",
+  "password": "Admin@123"
+}
+
+### Empty fields → 400
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": ""
+}
