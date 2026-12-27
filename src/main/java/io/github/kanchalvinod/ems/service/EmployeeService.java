@@ -14,8 +14,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -38,9 +40,12 @@ public class EmployeeService {
         if (employeeRepository.existsByEmail(request.email())) {
             throw new IllegalArgumentException("Email already exists");
         }
+
         Employee employee = new Employee();
         applyRequest(employee, request);
-        return toResponse(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+        log.info("Employee {} created", saved.getId());
+        return toResponse(saved);
     }
 
     @Transactional
@@ -50,12 +55,14 @@ public class EmployeeService {
             throw new IllegalArgumentException("Email already exists");
         }
         applyRequest(employee, request);
+        log.info("Employee {} updated", id);
         return toResponse(employee);
     }
 
     @Transactional
     public void delete(Long id) {
         employeeRepository.delete(getEmployee(id));
+        log.info("Employee {} deleted", id);
     }
 
     private Employee getEmployee(Long id) {
